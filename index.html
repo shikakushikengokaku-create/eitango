@@ -36,6 +36,7 @@
   button.primary { background:var(--main); border-color:var(--main); color:#fffdf8; font-weight:700; }
   button.ok { background:var(--okbg); border-color:var(--ok); color:var(--ok); font-weight:700; }
   button.ng { background:var(--ngbg); border-color:var(--ng); color:var(--ng); font-weight:700; }
+  button.unknown { border-style:dashed; color:var(--sub); }
   .explain { margin-top:14px; border-top:2px dashed var(--line); padding-top:12px; }
   .explain p { margin:4px 0; }
   ul { padding-left:1.2em; }
@@ -992,9 +993,11 @@ function question() {
   const buttons = choices.map(c => button(c.ja, () => answer(c)));
   app.replaceChildren(picture(LEVELS[levelIndex()], "buddy"), el("div", grade + "級　" + (index + 1) + " / " + queue.length + " 問目", "center sub"), el("div", q.en, "word"));
   if (canSpeak) app.append(button("🔊 発音を聞く", () => speak(q.en)));
-  app.append(...buttons, explain);
+  const unknown = button("わからない", () => answer(null), "unknown");
+  app.append(...buttons, unknown, explain);
 
   function answer(picked) {
+    unknown.disabled = true;
     const correct = picked === q;
     record(q.en, correct);
     if (!correct) missed.push(q);
@@ -1004,8 +1007,8 @@ function question() {
       else if (choices[i] === picked) { b.className = "ng"; b.prepend("× "); }
     });
     explain.hidden = false;
-    explain.append(el("p", correct ? "正解！" : "おしい！ " + q.en + " は「" + q.ja + "」（" + q.pos + "）"));
-    if (!correct) explain.append(el("p", "選んだ「" + picked.ja + "」は " + picked.en + " です。"));
+    explain.append(el("p", correct ? "正解！" : (picked ? "おしい！ " : "答えはこれ！ ") + q.en + " は「" + q.ja + "」（" + q.pos + "）"));
+    if (!correct && picked) explain.append(el("p", "選んだ「" + picked.ja + "」は " + picked.en + " です。"));
     explain.append(el("p", q.ex), el("p", q.tr, "sub"));
     if (canSpeak) explain.append(button("🔊 例文を聞く", () => speak(q.ex)));
     const next = button(index + 1 < queue.length ? "次へ" : "結果を見る", () => { index++; index < queue.length ? question() : result(); }, "primary");
